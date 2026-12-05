@@ -26,6 +26,48 @@ test('library kind emits a package.json carrying the name', async () => {
   expect(files?.['.github']).toBeTruthy();
 });
 
+const fileAt = (directory: unknown, ...path: string[]): unknown => {
+  let entry: unknown = directory;
+  for (const name of path) {
+    if (typeof entry !== 'object' || entry === null) return undefined;
+    entry = Object.getOwnPropertyDescriptor(entry, name)?.value;
+  }
+  return entry;
+};
+
+test.each(['library', 'web'] as const)(
+  '%s kind pins the k8owl caller to a digest of main that Renovate can bump',
+  async (kind) => {
+    const { files } = await template.produce({
+      options: { kind, name: '@k8o/sample' },
+    });
+
+    expect(fileAt(files, '.github', 'workflows', 'k8owl.yml')).toMatch(
+      /^ {4}uses: k35o\/k8owl\/\.github\/workflows\/review\.yml@[0-9a-f]{40} # main$/mu,
+    );
+  },
+);
+
+test('library kind has k8owl review with the TypeScript instructions', async () => {
+  const { files } = await template.produce({
+    options: { kind: 'library', name: '@k8o/sample' },
+  });
+
+  expect(fileAt(files, '.github', 'workflows', 'k8owl.yml')).toMatch(
+    /^ {6}instructions: default,typescript$/mu,
+  );
+});
+
+test('web kind has k8owl review with the React instructions', async () => {
+  const { files } = await template.produce({
+    options: { kind: 'web', name: '@k8o/sample-ui' },
+  });
+
+  expect(fileAt(files, '.github', 'workflows', 'k8owl.yml')).toMatch(
+    /^ {6}instructions: default,react,typescript$/mu,
+  );
+});
+
 test('web kind emits packages/ and apps/', async () => {
   const { files } = await template.produce({
     options: { kind: 'web', name: '@k8o/sample-ui' },

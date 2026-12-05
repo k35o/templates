@@ -47,7 +47,7 @@ Both generated repos pass `check` (fmt + lint, plus the
 ├─ tests/index.test.ts
 ├─ .github/
 │  ├─ composite-actions/install/action.yml
-│  └─ workflows/{ci.yml, release.yml}
+│  └─ workflows/{ci.yml, release.yml, k8owl.yml}
 ├─ package.json  pnpm-workspace.yaml  tsconfig.json  vite.config.ts
 ├─ .gitignore  .npmrc  mise.toml  renovate.json
 └─ LICENSE  README.md
@@ -90,6 +90,11 @@ Both generated repos pass `check` (fmt + lint, plus the
   publishing and the `K35O_BOT` GitHub App.
 - **CI** — `ci.yml` (lint / types / tests / change intent) on a composite,
   mise-based install action.
+- **Review** — `k8owl.yml` calls [k8owl](https://github.com/k35o/k8owl)'s
+  reusable workflow, pinned to a digest of its `main` that Renovate bumps.
+  k8owl reviews every pull request and approves the owner's when its review
+  leaves no 🔴 / 🟡 findings, its threads are resolved, the diff stays within
+  800 lines (or carries the `k8owl:large` label) and nothing was left unread.
 - **Toolchain** — pinned `mise.toml`, `renovate.json` extending
   `github>k35o/renovate-config`.
 

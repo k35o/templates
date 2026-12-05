@@ -3,6 +3,7 @@ import {
   coords,
   GITIGNORE,
   INSTALL_ACTION,
+  k8owlYml,
   LICENSE,
   MISE_TOML,
   NPMRC,
@@ -593,6 +594,7 @@ workflow open a release PR and publish to npm.
         workflows: {
           'ci.yml': CI_YML,
           'release.yml': RELEASE_YML,
+          'k8owl.yml': k8owlYml('default,react,typescript'),
         },
       },
       packages: {

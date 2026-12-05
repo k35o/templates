@@ -3,6 +3,7 @@ import {
   coords,
   GITIGNORE,
   INSTALL_ACTION,
+  k8owlYml,
   LICENSE,
   MISE_TOML,
   NPMRC,
@@ -310,6 +311,7 @@ Merging to \`main\` lets the release workflow open a release PR and publish to n
         workflows: {
           'ci.yml': CI_YML,
           'release.yml': RELEASE_YML,
+          'k8owl.yml': k8owlYml('default,typescript'),
         },
       },
       src: {
