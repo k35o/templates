@@ -98,6 +98,72 @@ Both generated repos pass `check` (fmt + lint, plus the
 - **Toolchain** — pinned `mise.toml`, `renovate.json` extending
   `github>k35o/renovate-config`.
 
+## Repository setup
+
+The generator only writes files. After `gh repo create k35o/<name> --public
+--source=. --push`, apply the GitHub settings the files cannot carry.
+
+Workflows on pull requests from outside contributors wait for approval, first-time
+or not:
+
+```sh
+gh api -X PUT repos/k35o/<name>/actions/permissions/fork-pr-contributor-approval \
+  -f approval_policy=all_external_contributors
+```
+
+`main` takes changes only through pull requests with signed commits, one
+approval and every review thread resolved. k8owl gives that approval on the
+owner's pull requests; Renovate's and other people's need the owner's. Admins
+can bypass through a pull request. The status check contexts must match the job
+`name:`s in the generated `ci.yml`: `Lint / Format / Types` for `library`,
+`Build / Lint / Types` for `web`, plus `Tests` and `Change intent`.
+
+```sh
+gh api repos/k35o/<name>/rulesets -X POST --input - <<'JSON'
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "required_signatures" },
+    { "type": "pull_request", "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true,
+        "allowed_merge_methods": ["merge"]
+    } },
+    { "type": "required_status_checks", "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [
+          { "context": "Lint / Format / Types" },
+          { "context": "Tests" },
+          { "context": "Change intent" }
+        ]
+    } }
+  ],
+  "bypass_actors": [
+    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }
+  ]
+}
+JSON
+```
+
+`release.yml` and `k8owl.yml` read three repository secrets. `K35O_BOT_CLIENT_ID`
+and `K35O_BOT_PRIVATE_KEY` belong to the `K35O_BOT` GitHub App, which must also
+be installed on the repository; `CLAUDE_CODE_OAUTH_TOKEN` comes from
+`claude setup-token`. `gh secret set` reads each value from standard input:
+
+```sh
+gh secret set K35O_BOT_CLIENT_ID -R k35o/<name>
+gh secret set K35O_BOT_PRIVATE_KEY -R k35o/<name>
+gh secret set CLAUDE_CODE_OAUTH_TOKEN -R k35o/<name>
+```
+
 ## How emitted versions stay current (Renovate)
 
 The dependency versions written into generated repos live in
